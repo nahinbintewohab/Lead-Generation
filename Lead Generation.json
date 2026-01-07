@@ -1,0 +1,434 @@
+{
+  "name": "Lead Generation",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Contract Finder",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Role"
+            },
+            {
+              "fieldLabel": "Location"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "79626c24-37bc-4714-b916-f02cbdff7d6e",
+      "name": "On form submission",
+      "webhookId": "f24172cc-2ca9-4c9a-8a8c-6bab763b378e"
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "BHzefUZlZRKWxkTck",
+          "mode": "list",
+          "cachedResultName": "🔥 LinkedIn Jobs Scraper (bebity/linkedin-jobs-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/BHzefUZlZRKWxkTck/input"
+        },
+        "customBody": "={\n  \"title\":\"{{ $json.Role }}\",\n  \"location\":\"{{ $json.Location }}\",\n  \"companyName\":[],\n  \"contractType\":\"C\",\n  \"companyId\":[],\n  \"publishedAt\":\"\",\n  \"rows\":10,\n  \"proxy\":{\n  \"useApifyProxy\":true,\n  \"apifyProxyGroups\":[\n    \"RESIDENTIAL\"\n  ]\n }\n} "
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "9922154b-e2cc-4eb8-8fbe-df042be28921",
+      "name": "Run an Actor and get dataset",
+      "credentials": {
+        "apifyApi": {
+          "id": "3dzXUkDkt0lIEdfl",
+          "name": "Apify(Nahin)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "bf8429eb-b600-4f98-8370-a1076bc169f8",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "9f4f4ffd-4cde-4492-a8e3-ffaabe67568f",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "QDzVlkDzZHI6UT95S",
+          "mode": "list",
+          "cachedResultName": "Linkedin Company Scraper (Public data) (emastra/linkedin-company-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/QDzVlkDzZHI6UT95S/input"
+        },
+        "customBody": "={\n  \"startUrls\":[\n       \"{{ $json.companyUrl }}\"\n  ],\n  \"useDefaultConfiguration\": false\n}"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        944,
+        -112
+      ],
+      "id": "e2b8c67a-8308-4e59-b97e-39e466b5592d",
+      "name": "Run an Actor and get dataset1",
+      "credentials": {
+        "apifyApi": {
+          "id": "3dzXUkDkt0lIEdfl",
+          "name": "Apify(Nahin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.fixedWebsite }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "a28d5cfd-a29d-4e37-aa89-0f07c0c6b457",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "36a7a14f-feca-41c5-9e48-8b382d1d2c10",
+              "name": "fixedWebsite",
+              "value": "={{ $json.website.startsWith('http') ? $json.website : 'https://' + $json.website }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "28149841-fcd7-4052-808a-9950c0d5b705",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get HTTP response data (HTML)\nconst httpData = $input.first().json;// Company name (if available from previous node)\nconst companyName = httpData.companyName || null;\nconst htmlContent = httpData.data;\nconst emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/g;\nconst emails = htmlContent.match(emailRegex);// Remove duplicates\nconst uniqueEmails = emails ? [...new Set(emails)] : null;\nreturn [\n  {\n    email: uniqueEmails && uniqueEmails.length === 1 ? uniqueEmails[0] : uniqueEmails,\n    found: uniqueEmails !== null,\n    companyName: $('Loop Over Items').first().json.companyName\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "3183bf82-ceda-4961-b971-9be383b97752",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1V-SJaw827qvPOR6TGitE_WDLk6tyn0mNeXh1jAm9DTA",
+          "mode": "list",
+          "cachedResultName": "linkedin",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1V-SJaw827qvPOR6TGitE_WDLk6tyn0mNeXh1jAm9DTA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1V-SJaw827qvPOR6TGitE_WDLk6tyn0mNeXh1jAm9DTA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email": "={{ $json.email }}",
+            "company name": "={{ $json.companyName }}",
+            "company website": "={{ $('Edit Fields').item.json.fixedWebsite }}",
+            "job apply url": "={{ $('Run an Actor and get dataset').item.json.applyUrl }}",
+            "sector": "={{ $('Limit').item.json.sector }}",
+            "experience": "={{ $('Limit').item.json.experienceLevel }}",
+            "job description": "={{ $('Limit').item.json.description }}"
+          },
+          "matchingColumns": [
+            "company name"
+          ],
+          "schema": [
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company name",
+              "displayName": "company name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company website",
+              "displayName": "company website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sector",
+              "displayName": "sector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "experience",
+              "displayName": "experience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "job apply url",
+              "displayName": "job apply url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "job description",
+              "displayName": "job description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1776,
+        0
+      ],
+      "id": "b82575ab-a52c-4e01-ab29-7365a59e1d59",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "afB3mXY8VX2ztR8W",
+          "name": "sheet(Nahin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aee439aa-8d26-4bee-af0a-b54d03a68c83",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1424,
+        240
+      ],
+      "id": "5554e40c-de44-470a-874a-6358e1c183fc",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Run an Actor and get dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run an Actor and get dataset": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Run an Actor and get dataset1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run an Actor and get dataset1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "55338c44-b609-45e6-b020-1dbedaf4791c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "76ddee1b9f304d456f41ca0574387702716c1ae296f2a7791d6a846dc996fa6b"
+  },
+  "id": "iyY67VYGWNhiSTyh",
+  "tags": []
+}
